@@ -1,0 +1,152 @@
+HACKRF ONE COMMAND-LINE GUIDE (LINUX)
+
+====================================
+0. SETUP
+====================================
+Install required tools:
+
+sudo apt update
+sudo apt install hackrf gnuradio gqrx-sdr sox ffmpeg
+sudo pacman -S hackrf gnuradio gqrx sox ffmpeg
+
+Verify device:
+
+hackrf_info
+
+
+====================================
+1. CAPTURE RF SIGNALS
+====================================
+Record IQ samples:
+
+hackrf_transfer \
+  -r capture.iq \
+  -f 100000000 \
+  -s 2000000 \
+  -l 32 \
+  -g 20 \
+  -n 10000000
+
+Parameters:
+-f = frequency (Hz)
+-s = sample rate
+-l = LNA gain
+-g = VGA gain
+-n = number of samples
+
+Output: capture.iq
+
+
+====================================
+2. HEAR WHAT YOU CAPTURED
+====================================
+Option A (CLI):
+
+ffmpeg -f u8 -ar 2000000 -ac 2 -i capture.iq \
+  -filter_complex "channelsplit,aresample=48000" \
+  -f wav - | play -
+
+Option B (recommended GUI):
+
+gqrx
+
+Load capture.iq and choose modulation (FM/AM/SSB)
+
+
+====================================
+3. VISUALIZE SIGNALS
+====================================
+Option A: GNU Radio
+
+gnuradio-companion
+
+Flow:
+File Source → QT GUI Waterfall Sink
+
+Option B: GQRX
+- Waterfall
+- Spectrum
+- Signal strength
+
+
+====================================
+4. MANIPULATE SIGNALS
+====================================
+Example: Apply gain
+
+sox -t raw -r 2000000 -e unsigned -b 8 -c 2 capture.iq output.iq gain 5
+
+Advanced:
+Use GNU Radio:
+File Source → Filters → File Sink
+
+
+====================================
+5. MODULATE SIGNALS
+====================================
+Generate tone:
+
+sox -n -r 48000 tone.wav synth 5 sine 1000
+
+Convert to IQ:
+
+ffmpeg -i tone.wav -f u8 -ar 2000000 -ac 2 tone.iq
+
+Better:
+Use GNU Radio for FM/AM modulation
+
+
+====================================
+6. TRANSMIT SIGNALS
+====================================
+WARNING: See legal section below
+
+Transmit:
+
+hackrf_transfer \
+  -t capture.iq \
+  -f 100000000 \
+  -s 2000000 \
+  -x 20
+
+Parameters:
+-t = transmit file
+-x = TX gain
+
+
+====================================
+WORKFLOW SUMMARY
+====================================
+1. Capture:
+   hackrf_transfer -r capture.iq ...
+
+2. Inspect:
+   Use GQRX or GNU Radio
+
+3. Demodulate:
+   Listen in GQRX
+
+4. Modify:
+   Use GNU Radio or sox
+
+5. Replay:
+   hackrf_transfer -t modified.iq ...
+
+
+====================================
+LEGAL & ETHICAL NOTES
+====================================
+- Transmitting without authorization is illegal in most countries
+- Only transmit on licensed frequencies
+- Do NOT interfere with:
+  • Emergency services
+  • Aviation
+  • Cellular networks
+- Avoid decoding private communications
+- Use SDR responsibly for:
+  • Learning
+  • Research
+  • Authorized testing
+
+Misuse can lead to fines, confiscation, or criminal charges.
+When unsure, stick to receive-only experiments.
